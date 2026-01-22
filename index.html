@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Together - No Premium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Montserrat', sans-serif; background-color: #FFF0F3; overflow-x: hidden; }
+        .tab-content { display: none; min-height: 100vh; }
+        .active-tab { display: block; animation: fadeIn 0.3s ease; }
+        .nav-item.active { color: #FF4D6D; }
+        .glass { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); }
+        .blur-effect { filter: blur(12px); pointer-events: none; transition: 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .gradient-card { background: linear-gradient(135deg, #FF758C 0%, #FF7EB3 100%); }
+        .quiz-tile { aspect-ratio: 1/1; border-radius: 24px; transition: 0.2s; }
+        .quiz-tile:active { transform: scale(0.95); }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen" class="fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center p-8">
+        <div class="w-24 h-24 bg-pink-100 rounded-[30px] flex items-center justify-center mb-6">
+            <i class="fas fa-heart text-4xl text-pink-500"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold text-slate-800 mb-2">Добро пожаловать</h1>
+        <p class="text-slate-400 text-sm mb-10 text-center">Введите один и тот же код с партнером, чтобы связаться бесплатно.</p>
+        <input type="text" id="room-id" placeholder="Код пары (напр. 2026)" class="w-full max-w-xs p-4 bg-slate-100 rounded-2xl mb-4 font-bold text-center border-none">
+        <input type="text" id="user-name" placeholder="Твоё имя" class="w-full max-w-xs p-4 bg-slate-100 rounded-2xl mb-8 text-center border-none font-medium">
+        <button onclick="connect()" class="w-full max-w-xs gradient-card text-white font-black py-4 rounded-2xl shadow-lg shadow-pink-200 uppercase tracking-widest">Начать</button>
+    </div>
+
+    <div id="app" class="hidden">
+        
+        <section id="home" class="tab-content active-tab p-6">
+            <div class="gradient-card w-full rounded-[40px] p-8 text-white shadow-2xl relative overflow-hidden mb-8">
+                <p class="text-sm font-bold opacity-80 uppercase tracking-widest mb-2">Мы вместе уже</p>
+                <h2 id="days-val" class="text-5xl font-black mb-4">0</h2>
+                <div class="flex gap-4 text-[10px] font-bold opacity-90">
+                    <span id="hours-val">00 ЧАСОВ</span>
+                    <span id="mins-val">00 МИНУТ</span>
+                </div>
+                <div class="absolute -right-4 -bottom-4 opacity-20 text-9xl">❤️</div>
+            </div>
+
+            <h3 class="font-black text-slate-800 mb-4 uppercase text-xs tracking-widest">Быстрые действия</h3>
+            <div class="grid grid-cols-2 gap-4">
+                <div onclick="switchTab('quizzes')" class="bg-white p-6 rounded-3xl shadow-sm border border-pink-50">
+                    <i class="fas fa-comment-dots text-pink-500 mb-3 text-xl"></i>
+                    <p class="font-bold text-sm">Квиз дня</p>
+                </div>
+                <div onclick="switchTab('spicy')" class="bg-white p-6 rounded-3xl shadow-sm border border-pink-50">
+                    <i class="fas fa-fire text-orange-500 mb-3 text-xl"></i>
+                    <p class="font-bold text-sm">Горячее</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="quizzes" class="tab-content p-6">
+            <h2 class="text-2xl font-black text-slate-800 mb-6">Все квизы</h2>
+            <div class="grid grid-cols-2 gap-4" id="quiz-grid">
+                </div>
+        </section>
+
+        <section id="spicy" class="tab-content p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-black text-slate-800 italic">Spicy Mode 🔥</h2>
+                <span class="bg-red-100 text-red-500 text-[10px] font-black px-3 py-1 rounded-full uppercase">Unlocked</span>
+            </div>
+            <div id="spicy-grid" class="space-y-4">
+                </div>
+        </section>
+
+        <nav class="fixed bottom-6 left-6 right-6 h-20 glass rounded-[30px] shadow-2xl flex items-center justify-around px-4 z-50">
+            <button onclick="switchTab('home')" class="nav-item active flex flex-col items-center">
+                <i class="fas fa-home text-xl"></i>
+                <span class="text-[8px] font-black mt-1 uppercase">Главная</span>
+            </button>
+            <button onclick="switchTab('quizzes')" class="nav-item flex flex-col items-center">
+                <i class="fas fa-heart text-xl"></i>
+                <span class="text-[8px] font-black mt-1 uppercase">Квизы</span>
+            </button>
+            <button onclick="switchTab('spicy')" class="nav-item flex flex-col items-center">
+                <i class="fas fa-fire text-xl"></i>
+                <span class="text-[8px] font-black mt-1 uppercase">18+</span>
+            </button>
+        </nav>
+    </div>
+
+    <div id="quiz-modal" class="fixed inset-0 z-[110] bg-white hidden flex flex-col p-8">
+        <button onclick="closeQuiz()" class="absolute top-8 left-8 text-slate-400"><i class="fas fa-chevron-left text-2xl"></i></button>
+        <div class="mt-20 flex-grow">
+            <p id="m-cat" class="text-pink-500 font-black text-xs uppercase tracking-widest mb-2">Категория</p>
+            <h3 id="m-text" class="text-3xl font-black text-slate-800 leading-tight mb-10">Тут будет вопрос?</h3>
+            
+            <div id="m-input-area">
+                <textarea id="m-input" class="w-full bg-slate-100 rounded-[30px] p-6 h-48 outline-none focus:ring-2 focus:ring-pink-200 font-medium" placeholder="Твой секретный ответ..."></textarea>
+                <button onclick="saveAnswer()" class="w-full mt-6 gradient-card text-white font-black py-5 rounded-[30px] shadow-xl">ОТПРАВИТЬ</button>
+            </div>
+
+            <div id="m-result-area" class="hidden space-y-6">
+                <div class="bg-pink-50 p-6 rounded-[30px]">
+                    <p class="text-[10px] font-bold text-pink-400 uppercase mb-2">Ты:</p>
+                    <p id="m-my-ans" class="font-bold text-slate-700"></p>
+                </div>
+                <div class="bg-slate-100 p-6 rounded-[30px]">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase mb-2">Партнер:</p>
+                    <p id="m-p-ans" class="font-bold text-slate-700 blur-effect">Ожидание партнера...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // FIREBASE
+        const fbConfig = { databaseURL: "https://couple-game-default-rtdb.firebaseio.com/" };
+        firebase.initializeApp(fbConfig);
+        const db = firebase.database();
+
+        let room = "", name = "", currentQ = null;
+        const startDate = new Date('2024-01-01'); // УСТАНОВИ СВОЮ ДАТУ
+
+        // ВОПРОСЫ
+        const questions = [
+            { id: 1, c: 'РОМАНТИКА', q: 'Какую песню ты считаешь нашим гимном?', s: false },
+            { id: 2, c: 'ГОРЯЧО 🔥', q: 'Где бы ты хотел(а) заняться этим прямо сейчас?', s: true },
+            { id: 3, c: 'ПСИХОЛОГИЯ', q: 'Что во мне вызывает у тебя самую большую гордость?', s: false },
+            { id: 4, c: '18+ 🔥', q: 'Какое мое прикосновение заводит тебя мгновенно?', s: true },
+            { id: 5, c: 'БЛИЗОСТЬ', q: 'Опиши наш идеальный вечер без гаджетов.', s: false }
+        ];
+
+        function connect() {
+            room = document.getElementById('room-id').value.trim().toUpperCase();
+            name = document.getElementById('user-name').value.trim();
+            if(!room || !name) return alert("Заполни данные!");
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('app').classList.remove('hidden');
+            renderGrids();
+            updateTime();
+            setInterval(updateTime, 60000);
+        }
+
+        function switchTab(id) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active-tab'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(id).classList.add('active-tab');
+            event.currentTarget.classList.add('active');
+        }
+
+        function updateTime() {
+            const diff = new Date() - startDate;
+            document.getElementById('days-val').innerText = Math.floor(diff / (1000*60*60*24));
+            document.getElementById('hours-val').innerText = Math.floor((diff / (1000*60*60)) % 24) + " ЧАСОВ";
+            document.getElementById('mins-val').innerText = Math.floor((diff / (1000*60)) % 60) + " МИНУТ";
+        }
+
+        function renderGrids() {
+            const qGrid = document.getElementById('quiz-grid');
+            const sGrid = document.getElementById('spicy-grid');
+            qGrid.innerHTML = ''; sGrid.innerHTML = '';
+
+            questions.forEach(q => {
+                const html = `<div onclick="openQuiz(${q.id})" class="quiz-tile bg-white p-6 shadow-sm flex flex-col justify-end border border-pink-50">
+                                <span class="text-[8px] font-black text-pink-400 uppercase mb-1">${q.c}</span>
+                                <p class="text-xs font-bold text-slate-800">${q.q.substring(0,30)}...</p>
+                              </div>`;
+                if(q.s) {
+                    sGrid.innerHTML += `<div onclick="openQuiz(${q.id})" class="w-full bg-slate-900 p-6 rounded-[30px] flex items-center justify-between text-white">
+                        <div><p class="text-[10px] text-red-500 font-bold uppercase mb-1">${q.c}</p><p class="font-bold">${q.q.substring(0,30)}...</p></div>
+                        <i class="fas fa-fire text-red-500"></i>
+                    </div>`;
+                } else {
+                    qGrid.innerHTML += html;
+                }
+            });
+        }
+
+        function openQuiz(id) {
+            currentQ = questions.find(x => x.id === id);
+            document.getElementById('m-cat').innerText = currentQ.c;
+            document.getElementById('m-text').innerText = currentQ.q;
+            document.getElementById('quiz-modal').classList.remove('hidden');
+            document.getElementById('m-input-area').classList.remove('hidden');
+            document.getElementById('m-result-area').classList.add('hidden');
+            
+            db.ref(`rooms/${room}/q${id}`).on('value', snap => {
+                const data = snap.val();
+                if(data && data[name]) {
+                    showResults(data);
+                }
+            });
+        }
+
+        function saveAnswer() {
+            const ans = document.getElementById('m-input').value;
+            if(!ans) return;
+            db.ref(`rooms/${room}/q${currentQ.id}/${name}`).set(ans);
+        }
+
+        function showResults(data) {
+            document.getElementById('m-input-area').classList.add('hidden');
+            document.getElementById('m-result-area').classList.remove('hidden');
+            document.getElementById('m-my-ans').innerText = data[name];
+            
+            const pName = Object.keys(data).find(k => k !== name);
+            const pField = document.getElementById('m-p-ans');
+            if(pName) {
+                pField.innerText = data[pName];
+                pField.classList.remove('blur-effect');
+            } else {
+                pField.innerText = "Ожидание партнера...";
+                pField.classList.add('blur-effect');
+            }
+        }
+
+        function closeQuiz() {
+            document.getElementById('quiz-modal').classList.add('hidden');
+            if(currentQ) db.ref(`rooms/${room}/q${currentQ.id}`).off();
+        }
+    </script>
+</body>
+</html>
